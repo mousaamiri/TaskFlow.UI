@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] — TaskFlow</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <a class="skip-link" href="#main">پرش به محتوا</a>
+    <div class="app-shell">
+        <aside class="sidebar" id="sidebar" aria-label="منوی اصلی">
+            <a class="brand" href="/">
+                <span class="brand-mark" aria-hidden="true">TF</span>
+                <span>TaskFlow</span>
+            </a>
+            @await Component.InvokeAsync("Sidebar")
+            <div class="sidebar-footer">
+                @await Component.InvokeAsync("AccountMenu")
+            </div>
+        </aside>
+        <div class="app-main">
+            <header class="topbar">
+                <button class="btn btn-ghost menu-toggle" type="button" aria-controls="sidebar" aria-expanded="false" data-menu-toggle>
+                    منو
+                </button>
+                <span class="topbar-title">@ViewData["Title"]</span>
+            </header>
+            <main id="main" class="content" tabindex="-1">
+                <partial name="_Alerts" />
+                @RenderBody()
+            </main>
+        </div>
+    </div>
+    <partial name="_QrScannerDialog" />
+    <script type="module" src="~/js/app.js" asp-append-version="true"></script>
+    <script src="~/lib/jsqr/jsQR.js" defer></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

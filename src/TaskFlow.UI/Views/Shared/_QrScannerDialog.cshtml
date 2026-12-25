@@ -1,0 +1,18 @@
+<dialog id="qrScannerDialog" class="dialog" aria-labelledby="qrScannerTitle">
+    <h2 id="qrScannerTitle">اسکن QR شناسه</h2>
+    <p class="muted small">
+        QR «نمایش QR شناسهٔ من» را مقابل دوربین بگیرید یا یک تصویر از دستگاه انتخاب کنید.
+        تصویر فقط در همین مرورگر پردازش می‌شود و به سرور فرستاده نمی‌شود.
+    </p>
+    <div class="qr-reader">
+        <video id="qrScannerVideo" playsinline muted hidden></video>
+        <canvas id="qrScannerCanvas" hidden></canvas>
+    </div>
+    <p id="qrScannerStatus" class="muted small" role="status" aria-live="polite"></p>
+    <div class="row">
+        <button type="button" class="btn btn-secondary" id="qrScannerFileButton">انتخاب تصویر</button>
+        <input type="file" id="qrScannerFile" accept="image/*" hidden />
+        <button type="button" class="btn btn-secondary" id="qrScannerStop">توقف دوربین</button>
+        <button type="button" class="btn btn-primary" id="qrScannerClose">بستن</button>
+    </div>
+</dialog>

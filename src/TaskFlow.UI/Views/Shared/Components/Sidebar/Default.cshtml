@@ -1,0 +1,7 @@
+@model IReadOnlyList<NavItem>
+<nav class="nav" aria-label="بخش‌ها">
+    @foreach (var item in Model)
+    {
+        <a class="nav-link @(item.Active ? "active" : string.Empty)" href="@item.Href" aria-current="@(item.Active ? "page" : null)">@item.Label</a>
+    }
+</nav>

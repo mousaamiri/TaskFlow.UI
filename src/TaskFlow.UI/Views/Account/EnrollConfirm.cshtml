@@ -1,0 +1,27 @@
+@model EnrollConfirmViewModel
+@{
+    Layout = "_LoginLayout";
+    ViewData["Title"] = "تأیید ثبت Authenticator";
+}
+<div class="auth-card">
+    <h1>تأیید ثبت Authenticator</h1>
+    <p class="muted">این QR را با برنامهٔ Authenticator اسکن کنید، سپس کد ۶ رقمی نمایش‌داده‌شده را وارد کنید.</p>
+    <div class="qr-block">
+        <img src="@Model.QrDataUri" alt="QR راه‌اندازی Authenticator" width="220" height="220" class="qr-image" />
+        <div class="field">
+            <label for="sharedKey">کلید ورود دستی</label>
+            <code id="sharedKey" class="ltr mono">@Model.SharedKey</code>
+            <button type="button" class="btn btn-ghost btn-sm" data-copy-target="#sharedKey">کپی کلید</button>
+        </div>
+    </div>
+    <form method="post" asp-controller="Account" asp-action="EnrollConfirm" data-submit-once novalidate>
+        @Html.AntiForgeryToken()
+        <div asp-validation-summary="ModelOnly" class="validation-summary" role="alert"></div>
+        <div class="field">
+            <label asp-for="Code">کد ۶ رقمی Authenticator</label>
+            <input asp-for="Code" type="text" inputmode="numeric" dir="ltr" autocomplete="one-time-code" required />
+            <span asp-validation-for="Code" class="field-error"></span>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">تأیید و ورود</button>
+    </form>
+</div>

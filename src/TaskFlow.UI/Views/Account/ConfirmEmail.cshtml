@@ -1,0 +1,30 @@
+@model ConfirmEmailViewModel
+@{
+    Layout = "_LoginLayout";
+    ViewData["Title"] = "تأیید ایمیل";
+}
+<div class="auth-card">
+    <h1>تأیید ایمیل</h1>
+    <p class="muted">توکن موجود در پیام تأیید ایمیل را در اینجا وارد کنید.</p>
+    <form method="post" asp-controller="Account" asp-action="ConfirmEmail" data-submit-once novalidate>
+        @Html.AntiForgeryToken()
+        <div asp-validation-summary="ModelOnly" class="validation-summary" role="alert"></div>
+        <div class="field">
+            <label asp-for="Email">ایمیل</label>
+            <input asp-for="Email" type="email" dir="ltr" autocomplete="email" required />
+        </div>
+        <div class="field">
+            <label asp-for="Token">توکن تأیید</label>
+            <textarea asp-for="Token" rows="3" dir="ltr" class="mono" required></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">تأیید ایمیل</button>
+    </form>
+    <form method="post" asp-controller="Account" asp-action="ResendConfirmation" class="inline-form" data-submit-once>
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="email" value="@Model.Email" />
+        <button type="submit" class="link-button">ارسال دوبارهٔ پیام تأیید</button>
+    </form>
+    <div class="auth-links">
+        <a asp-controller="Account" asp-action="Login">بازگشت به ورود</a>
+    </div>
+</div>

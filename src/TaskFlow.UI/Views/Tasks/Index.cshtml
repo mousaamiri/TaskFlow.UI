@@ -1,0 +1,87 @@
+@model TasksIndexViewModel
+@{
+    ViewData["Title"] = "کارهای من";
+}
+<div class="page-header">
+    <div>
+        <h1>کارهای من</h1>
+        <p class="muted">کارهایی که به شما واگذار شده است</p>
+    </div>
+</div>
+
+<form method="get" action="/tasks" class="filter-bar" role="search">
+    <div class="field-inline">
+        <label for="search">جست‌وجو</label>
+        <input id="search" name="search" value="@Model.Search" placeholder="عنوان یا توضیح" />
+    </div>
+    <div class="field-inline">
+        <label for="status">وضعیت</label>
+        <select id="status" name="status">
+            <option value="">همه</option>
+            @foreach (var item in UiText.TaskStatuses)
+            {
+                <option value="@item.Value" selected="@(Model.Status == item.Value)">@item.Label</option>
+            }
+        </select>
+    </div>
+    <input type="hidden" name="pageSize" value="@Model.PageSize" />
+    <button class="btn btn-secondary" type="submit">اعمال فیلتر</button>
+    <a class="btn btn-ghost" href="/tasks">حذف فیلتر</a>
+</form>
+
+@if (Model.Page.Items.Count == 0)
+{
+    <div class="empty-state">
+        @if (!string.IsNullOrEmpty(Model.Search) || !string.IsNullOrEmpty(Model.Status))
+        {
+            <p>نتیجه‌ای با این فیلتر پیدا نشد.</p>
+            <a class="btn btn-secondary" href="/tasks">حذف فیلتر</a>
+        }
+        else
+        {
+            <p>هنوز کاری به شما واگذار نشده است.</p>
+        }
+    </div>
+}
+else
+{
+    <div class="card table-card">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>عنوان</th>
+                    <th>پروژه</th>
+                    <th>وضعیت</th>
+                    <th>سررسید</th>
+                    <th>آخرین به‌روزرسانی</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var task in Model.Page.Items)
+                {
+                    <tr>
+                        <td><a href="/projects/@task.ProjectId/tasks/@task.Id">@task.Title</a></td>
+                        <td><span class="mono small" title="@task.ProjectId">@UiText.ShortId(task.ProjectId)</span></td>
+                        <td><status-badge status="@task.Status"></status-badge></td>
+                        <td><local-time value="@task.DueAtUtc"></local-time></td>
+                        <td><local-time value="@task.UpdatedAtUtc"></local-time></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <partial name="_Pagination" model="@(new PaginationModel
+    {
+        Offset = Model.Offset,
+        PageSize = Model.PageSize,
+        TotalCount = Model.Page.TotalCount,
+        Action = "Index",
+        Controller = "Tasks",
+        Route = new Dictionary<string, string?>
+        {
+            ["search"] = Model.Search,
+            ["status"] = Model.Status,
+            ["pageSize"] = Model.PageSize.ToString(),
+        },
+    })" />
+}

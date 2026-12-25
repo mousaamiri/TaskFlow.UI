@@ -1,0 +1,22 @@
+# Build output
+bin/
+obj/
+TestResults/
+*.user
+*.suo
+
+# IDE / OS
+.vs/
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Local dependencies and secrets (never committed)
+.deps/
+.secrets/
+.env
+.env.local
+
+# Local data volumes / logs
+*.log

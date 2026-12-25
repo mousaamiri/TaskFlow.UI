@@ -1,0 +1,69 @@
+@model AdminRoleViewModel
+@{
+    ViewData["Title"] = "مجوزهای نقش";
+    var canManage = UserContext.Has(PermissionCodes.RolePermissionsManage);
+}
+<div class="page-header">
+    <div>
+        <p class="muted small"><a href="/admin">مدیریت</a> / نقش</p>
+        <h1>مجوزهای نقش @UiText.Role(Model.Role.Name)</h1>
+        <p class="muted small ltr">@Model.Role.Name — @Model.Role.Id</p>
+    </div>
+</div>
+
+<section class="card">
+    <h2>مجوزهای فعلی</h2>
+    @if (Model.AssignedPermissions.Count == 0)
+    {
+        <p class="muted">این نقش هیچ مجوزی ندارد.</p>
+    }
+    else
+    {
+        <ul class="plain-list">
+            @foreach (var code in Model.AssignedPermissions)
+            {
+                <li>
+                    <span class="chip">@code</span>
+                    <span class="muted">@PermissionCodes.Label(code)</span>
+                    @if (canManage)
+                    {
+                        <form method="post" action="/admin/roles/@Model.Role.Id/permissions/remove" class="inline-form" data-submit-once data-confirm="مجوز @code از این نقش برداشته می‌شود. ادامه می‌دهید؟">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="code" value="@code" />
+                            <button class="btn btn-danger btn-sm" type="submit">برداشتن</button>
+                        </form>
+                    }
+                </li>
+            }
+        </ul>
+    }
+</section>
+
+<section class="card">
+    <h2>افزودن مجوز</h2>
+    @if (!canManage)
+    {
+        <p class="muted">برای تغییر مجوزهای نقش به مجوز RolePermissions.Manage نیاز دارید.</p>
+    }
+    else
+    {
+        var available = Model.AllPermissions.Where(permission => !Model.AssignedPermissions.Contains(permission.Code)).ToList();
+        @if (available.Count == 0)
+        {
+            <p class="muted">مجوز دیگری برای افزودن نیست.</p>
+        }
+        else
+        {
+            <form method="post" action="/admin/roles/@Model.Role.Id/permissions/add" class="row" data-submit-once>
+                @Html.AntiForgeryToken()
+                <select name="code" aria-label="مجوز">
+                    @foreach (var permission in available)
+                    {
+                        <option value="@permission.Code">@permission.Code — @PermissionCodes.Label(permission.Code)</option>
+                    }
+                </select>
+                <button class="btn btn-primary" type="submit">افزودن مجوز</button>
+            </form>
+        }
+    }
+</section>

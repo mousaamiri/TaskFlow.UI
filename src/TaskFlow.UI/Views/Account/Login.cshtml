@@ -1,0 +1,27 @@
+@model LoginViewModel
+@{
+    Layout = "_LoginLayout";
+    ViewData["Title"] = "ورود";
+}
+<div class="auth-card">
+    <h1>ورود به TaskFlow</h1>
+    <p class="muted">با حساب کاربری خود وارد شوید.</p>
+    <form method="post" asp-controller="Account" asp-action="Login" asp-route-returnUrl="@Model.ReturnUrl" data-submit-once novalidate>
+        @Html.AntiForgeryToken()
+        <div asp-validation-summary="ModelOnly" class="validation-summary" role="alert"></div>
+        <input type="hidden" asp-for="ReturnUrl" />
+        <div class="field">
+            <label asp-for="Email">ایمیل</label>
+            <input asp-for="Email" type="email" dir="ltr" autocomplete="username" required />
+        </div>
+        <div class="field">
+            <label asp-for="Password">رمز عبور</label>
+            <input asp-for="Password" type="password" dir="ltr" autocomplete="current-password" required />
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">ورود</button>
+    </form>
+    <div class="auth-links">
+        <a asp-controller="Account" asp-action="Register">ساخت حساب</a>
+        <a asp-controller="Account" asp-action="ForgotPassword">رمز عبور را فراموش کردید؟</a>
+    </div>
+</div>

@@ -1,0 +1,16 @@
+@model AccountMenuModel
+@if (Model.IsAuthenticated)
+{
+    <div class="account-menu">
+        <div class="account-name" title="@Model.UserId">@Model.DisplayName</div>
+        <a class="nav-link" href="/account">حساب و امنیت</a>
+        <form method="post" action="/account/logout" data-submit-once>
+            @Html.AntiForgeryToken()
+            <button type="submit" class="link-button">خروج</button>
+        </form>
+    </div>
+}
+else
+{
+    <a class="nav-link" href="/account/login">ورود</a>
+}

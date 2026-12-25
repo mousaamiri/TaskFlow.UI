@@ -1,0 +1,43 @@
+@model TaskFormViewModel
+@{
+    ViewData["Title"] = "کار جدید";
+}
+<div class="page-header">
+    <div>
+        <p class="muted small"><a href="/projects/@Model.ProjectId">@(Model.ProjectName ?? "پروژه")</a> / کار جدید</p>
+        <h1>کار جدید</h1>
+    </div>
+</div>
+
+<form method="post" action="/projects/@Model.ProjectId/tasks/new" class="card form-card" data-submit-once novalidate>
+    @Html.AntiForgeryToken()
+    <div asp-validation-summary="ModelOnly" class="validation-summary" role="alert"></div>
+    <input type="hidden" name="ProjectName" value="@Model.ProjectName" />
+    <div class="field">
+        <label asp-for="Title">عنوان</label>
+        <input asp-for="Title" type="text" maxlength="200" required />
+        <span asp-validation-for="Title" class="field-error"></span>
+    </div>
+    <div class="field">
+        <label asp-for="Description">توضیح (اختیاری)</label>
+        <textarea asp-for="Description" rows="4" maxlength="4000"></textarea>
+    </div>
+    <div class="field">
+        <label asp-for="AssigneeId">شناسهٔ مسئول (اختیاری)</label>
+        <div class="input-with-scan">
+            <input asp-for="AssigneeId" type="text" dir="ltr" class="mono" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" />
+            <button type="button" class="btn btn-secondary" data-qr-scan="AssigneeId">اسکن شناسه</button>
+        </div>
+        <span class="hint">برای تخصیص کار به مجوز Tasks.Assign نیاز دارید. خالی بگذارید تا بدون مسئول ساخته شود.</span>
+        <span asp-validation-for="AssigneeId" class="field-error"></span>
+    </div>
+    <div class="field">
+        <label asp-for="DueAtLocal">سررسید (زمان تهران، اختیاری)</label>
+        <input asp-for="DueAtLocal" type="datetime-local" dir="ltr" />
+        <span asp-validation-for="DueAtLocal" class="field-error"></span>
+    </div>
+    <div class="row">
+        <button type="submit" class="btn btn-primary">ساخت کار</button>
+        <a class="btn btn-ghost" href="/projects/@Model.ProjectId?tab=tasks">انصراف</a>
+    </div>
+</form>

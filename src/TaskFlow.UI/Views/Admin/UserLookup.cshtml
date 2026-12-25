@@ -1,0 +1,25 @@
+@model AdminUserLookupViewModel
+@{
+    ViewData["Title"] = "باز کردن کاربر";
+}
+<div class="page-header">
+    <div>
+        <p class="muted small"><a href="/admin">مدیریت</a> / کاربر</p>
+        <h1>باز کردن کاربر با شناسه</h1>
+    </div>
+</div>
+
+<form method="post" action="/admin/users/lookup" class="card form-card" data-submit-once novalidate>
+    @Html.AntiForgeryToken()
+    <div asp-validation-summary="ModelOnly" class="validation-summary" role="alert"></div>
+    <div class="field">
+        <label asp-for="UserId">شناسهٔ کاربر</label>
+        <div class="input-with-scan">
+            <input asp-for="UserId" type="text" dir="ltr" class="mono" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" required />
+            <button type="button" class="btn btn-secondary" data-qr-scan="UserId">اسکن شناسه</button>
+        </div>
+        <span asp-validation-for="UserId" class="field-error"></span>
+        <span class="hint">در نسخهٔ فعلی API فهرست یا جست‌وجوی عمومی کاربران وجود ندارد؛ شناسهٔ دقیق کاربر را وارد یا QR «نمایش QR شناسهٔ من» را اسکن کنید.</span>
+    </div>
+    <button class="btn btn-primary" type="submit">باز کردن کاربر</button>
+</form>
