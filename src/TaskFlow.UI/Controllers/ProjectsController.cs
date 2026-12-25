@@ -112,7 +112,7 @@ public sealed class ProjectsController : AppControllerBase
             return View(model);
         }
 
-        if (model.Description.Trim().Length > 2000)
+        if ((model.Description ?? string.Empty).Trim().Length > 2000)
         {
             ModelState.AddModelError(nameof(model.Description), "توضیح پروژه حداکثر ۲۰۰۰ نویسه است.");
             return View(model);
@@ -301,7 +301,7 @@ public sealed class ProjectsController : AppControllerBase
             return View(model);
         }
 
-        if (model.Description.Trim().Length > 2000)
+        if ((model.Description ?? string.Empty).Trim().Length > 2000)
         {
             ModelState.AddModelError(nameof(model.Description), "توضیح پروژه حداکثر ۲۰۰۰ نویسه است.");
             return View(model);

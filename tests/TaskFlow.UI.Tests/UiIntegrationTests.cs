@@ -91,6 +91,11 @@ public sealed class TaskFlowApiStub
                 etag: "\"p1\"");
         }
 
+        if (method == "POST" && path == $"/api/projects/{FixedProjectId}/tasks")
+        {
+            return TestApi.Json(201, $$"""{"id":"{{FixedProjectId}}"}""", etag: "\"t1\"");
+        }
+
         if (method == "GET" && path == $"/api/projects/{FixedProjectId}/tasks/{FixedProjectId}")
         {
             return TestApi.Json(200, TaskJson("Detail Task", "Todo"), etag: "\"t1\"");
@@ -390,5 +395,38 @@ public sealed class UiIntegrationTests
 
         var apiCall = Assert.Single(factory.Handler.RequestsTo("PUT", $"/api/projects/{projectId}/tasks/{taskId}/status"));
         Assert.Equal("\"t1\"", apiCall.Header("If-Match"));
+    }
+
+    [Fact]
+    public async Task CreateTask_WithEmptyOptionalFields_RedirectsToTaskDetail()
+    {
+        var stub = new TaskFlowApiStub();
+        using var factory = new UiWebFactory(stub.CreateHandler());
+        var client = NewClient(factory);
+
+        var token = await GetAntiforgeryTokenAsync(client, "/account/login");
+        await PostLoginAsync(client, "alice@example.com", "Secret123!", token);
+        var projectId = "22222222-2222-2222-2222-222222222222";
+
+        var form = await client.GetStringAsync($"/projects/{projectId}/tasks/new");
+        var pageToken = TokenPattern.Match(form).Groups[1].Value;
+
+        var post = await client.PostAsync(
+            $"/projects/{projectId}/tasks/new",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["__RequestVerificationToken"] = pageToken,
+                ["Title"] = "New Task",
+                ["Description"] = string.Empty,
+                ["AssigneeId"] = string.Empty,
+                ["DueAtLocal"] = string.Empty,
+            }));
+
+        Assert.Equal(HttpStatusCode.Redirect, post.StatusCode);
+        Assert.Equal($"/projects/{projectId}/tasks/{projectId}", post.Headers.Location!.ToString());
+
+        var apiCall = Assert.Single(factory.Handler.RequestsTo("POST", $"/api/projects/{projectId}/tasks"));
+        Assert.Contains("\"title\":\"New Task\"", apiCall.Body);
+        Assert.Contains("\"assigneeId\":null", apiCall.Body);
     }
 }

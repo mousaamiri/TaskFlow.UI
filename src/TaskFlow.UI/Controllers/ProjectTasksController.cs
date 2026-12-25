@@ -375,7 +375,7 @@ public sealed class ProjectTasksController : AppControllerBase
             ModelState.AddModelError(nameof(model.Title), "عنوان کار حداکثر ۲۰۰ نویسه است.");
         }
 
-        if (model.Description.Trim().Length > 4000)
+        if ((model.Description ?? string.Empty).Trim().Length > 4000)
         {
             ModelState.AddModelError(nameof(model.Description), "توضیح کار حداکثر ۴۰۰۰ نویسه است.");
         }

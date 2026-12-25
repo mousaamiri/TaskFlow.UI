@@ -1,5 +1,3 @@
-# syntax=docker/dockerfile:1
-
 # Build stage: pinned SDK restores and publishes the MVC UI.
 FROM mcr.microsoft.com/dotnet/sdk:10.0.405 AS build
 WORKDIR /src

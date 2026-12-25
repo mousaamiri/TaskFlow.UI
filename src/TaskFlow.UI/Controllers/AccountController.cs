@@ -599,7 +599,7 @@ public sealed class AccountController : AppControllerBase
             errors.Add("نام نمایشی الزامی است و حداکثر ۱۰۰ نویسه است.");
         }
 
-        if (model.Department.Trim().Length > 100)
+        if ((model.Department ?? string.Empty).Trim().Length > 100)
         {
             errors.Add("واحد سازمانی حداکثر ۱۰۰ نویسه است.");
         }

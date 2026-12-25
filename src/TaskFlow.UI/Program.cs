@@ -24,6 +24,9 @@ builder.Services.AddOptions<TaskFlowApiOptions>()
 builder.Services.AddControllersWithViews(options =>
 {
     options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute());
+    // Optional form fields are declared as non-nullable strings and validated explicitly in the
+    // controllers, so disable the implicit [Required] MVC adds for non-nullable reference types.
+    options.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true;
 });
 
 builder.Services.Configure<WebEncoderOptions>(options =>
