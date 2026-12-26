@@ -1,0 +1,34 @@
+@model RegisterViewModel
+@{
+    Layout = "_LoginLayout";
+    ViewData["Title"] = "ساخت حساب";
+}
+<div class="auth-card">
+    <h1>ساخت حساب</h1>
+    <p class="muted">پس از ثبت‌نام، پیام تأیید ایمیل ارسال می‌شود.</p>
+    <form method="post" asp-controller="Account" asp-action="Register" data-submit-once novalidate>
+        @Html.AntiForgeryToken()
+        <div asp-validation-summary="ModelOnly" class="validation-summary" role="alert"></div>
+        <div class="field">
+            <label asp-for="Email">ایمیل</label>
+            <input asp-for="Email" type="email" dir="ltr" autocomplete="email" required />
+        </div>
+        <div class="field">
+            <label asp-for="DisplayName">نام نمایشی</label>
+            <input asp-for="DisplayName" type="text" autocomplete="name" maxlength="100" required />
+        </div>
+        <div class="field">
+            <label asp-for="Department">واحد سازمانی (اختیاری)</label>
+            <input asp-for="Department" type="text" maxlength="100" />
+        </div>
+        <div class="field">
+            <label asp-for="Password">رمز عبور</label>
+            <input asp-for="Password" type="password" dir="ltr" autocomplete="new-password" minlength="12" maxlength="256" required />
+            <span class="hint">دست‌کم ۱۲ نویسه.</span>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">ثبت‌نام</button>
+    </form>
+    <div class="auth-links">
+        <a asp-controller="Account" asp-action="Login">بازگشت به ورود</a>
+    </div>
+</div>

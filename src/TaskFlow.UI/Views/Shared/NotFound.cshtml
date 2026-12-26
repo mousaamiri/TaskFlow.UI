@@ -1,0 +1,8 @@
+@{
+    ViewData["Title"] = "پیدا نشد";
+}
+<section class="empty-state">
+    <h1>مورد درخواستی پیدا نشد</h1>
+    <p>@(ViewData["NotFoundMessage"] as string ?? "این مورد وجود ندارد یا به آن دسترسی ندارید.")</p>
+    <a class="btn btn-primary" href="/">بازگشت به خانه</a>
+</section>

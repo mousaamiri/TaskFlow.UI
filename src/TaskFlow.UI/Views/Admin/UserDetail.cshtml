@@ -1,0 +1,185 @@
+@model AdminUserViewModel
+@{
+    ViewData["Title"] = "کاربر";
+    var canAssignRoles = UserContext.Has(PermissionCodes.RolesAssign) || UserContext.Has(PermissionCodes.RolesAssignPrivileged);
+    var canManageGrants = UserContext.Has(PermissionCodes.GrantsManage);
+    var canManageUsers = UserContext.Has(PermissionCodes.UsersManage);
+    var assignedRoleIds = Model.Roles.Select(role => role.Id).ToHashSet();
+    var assignableRoles = Model.AllRoles.Where(role => !assignedRoleIds.Contains(role.Id)).ToList();
+    var businessPermissions = Model.AllPermissions.Where(permission => !permission.IsAdministrative).ToList();
+}
+<div class="page-header">
+    <div>
+        <p class="muted small"><a href="/admin">مدیریت</a> / کاربر</p>
+        <h1>کاربر <span class="mono ltr">@Model.UserId</span></h1>
+    </div>
+    <a class="btn btn-ghost" href="/admin/users">کاربر دیگر</a>
+</div>
+
+<div class="grid-2">
+    <section class="card">
+        <h2>نقش‌ها</h2>
+        @if (Model.Roles.Count == 0)
+        {
+            <p class="muted">این کاربر هیچ نقشی ندارد.</p>
+        }
+        else
+        {
+            <ul class="plain-list">
+                @foreach (var role in Model.Roles)
+                {
+                    <li>
+                        <span class="chip">@UiText.Role(role.Name)</span>
+                        <span class="muted small ltr">@role.Name</span>
+                        @if (canAssignRoles)
+                        {
+                            <form method="post" action="/admin/users/@Model.UserId/roles/remove" class="inline-form" data-submit-once data-confirm="نقش @role.Name از این کاربر حذف می‌شود. ادامه می‌دهید؟">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="roleId" value="@role.Id" />
+                                <button class="btn btn-danger btn-sm" type="submit">حذف نقش</button>
+                            </form>
+                        }
+                    </li>
+                }
+            </ul>
+        }
+        @if (canAssignRoles && assignableRoles.Count > 0)
+        {
+            <form method="post" action="/admin/users/@Model.UserId/roles/assign" class="row" data-submit-once>
+                @Html.AntiForgeryToken()
+                <select name="roleId" aria-label="نقش">
+                    @foreach (var role in assignableRoles)
+                    {
+                        <option value="@role.Id">@UiText.Role(role.Name) (@role.Name)</option>
+                    }
+                </select>
+                <button class="btn btn-primary" type="submit">تخصیص نقش</button>
+            </form>
+        }
+    </section>
+
+    <section class="card">
+        <h2>مجوزهای مؤثر</h2>
+        @if (Model.Permissions.Count == 0)
+        {
+            <p class="muted">این کاربر مجوز مؤثری ندارد.</p>
+        }
+        else
+        {
+            <ul class="plain-list">
+                @foreach (var permission in Model.Permissions)
+                {
+                    <li><span class="chip">@permission</span> <span class="muted">@PermissionCodes.Label(permission)</span></li>
+                }
+            </ul>
+        }
+    </section>
+</div>
+
+<section class="card">
+    <h2>Grantهای موقت</h2>
+    @if (Model.Grants.Count == 0)
+    {
+        <p class="muted">Grantی برای این کاربر ثبت نشده است.</p>
+    }
+    else
+    {
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>مجوز</th>
+                    <th>دلیل</th>
+                    <th>اعطا</th>
+                    <th>انقضا</th>
+                    <th>وضعیت</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var grant in Model.Grants)
+                {
+                    var revoked = grant.RevokedAtUtc is not null;
+                    var expired = grant.ExpiresAtUtc <= DateTimeOffset.UtcNow;
+                    <tr>
+                        <td><span class="chip">@grant.PermissionCode</span></td>
+                        <td>@grant.Reason</td>
+                        <td><local-time value="@grant.GrantedAtUtc"></local-time></td>
+                        <td><local-time value="@grant.ExpiresAtUtc"></local-time></td>
+                        <td>
+                            @if (revoked)
+                            {
+                                <span class="badge badge-todo">لغوشده</span>
+                            }
+                            else if (expired)
+                            {
+                                <span class="badge badge-todo">منقضی</span>
+                            }
+                            else
+                            {
+                                <span class="badge badge-done">فعال</span>
+                            }
+                        </td>
+                        <td>
+                            @if (!revoked && canManageGrants)
+                            {
+                                <form method="post" action="/admin/users/@Model.UserId/grants/@grant.Id/revoke" class="inline-form" data-submit-once data-confirm="Grant @grant.PermissionCode لغو می‌شود. ادامه می‌دهید؟">
+                                    @Html.AntiForgeryToken()
+                                    <button class="btn btn-danger btn-sm" type="submit">لغو</button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+
+    @if (canManageGrants)
+    {
+        <h3>ایجاد Grant موقت</h3>
+        <p class="muted small">Grant فقط برای مجوزهای کسب‌وکار (غیرمدیریتی) و با زمان انقضا ساخته می‌شود. ایجاد Grant نیازمند نشست تأییدشده با ورود دومرحله‌ای است.</p>
+        <form method="post" action="/admin/users/@Model.UserId/grants/create" class="stack" data-submit-once novalidate>
+            @Html.AntiForgeryToken()
+            <div class="field">
+                <label for="grantPermissionCode">مجوز</label>
+                <select id="grantPermissionCode" name="permissionCode" required>
+                    @foreach (var permission in businessPermissions)
+                    {
+                        <option value="@permission.Code">@permission.Code — @PermissionCodes.Label(permission.Code)</option>
+                    }
+                </select>
+            </div>
+            <div class="field">
+                <label for="grantReason">دلیل</label>
+                <textarea id="grantReason" name="reason" rows="2" maxlength="500" required></textarea>
+            </div>
+            <div class="field">
+                <label for="grantExpiresAtLocal">زمان انقضا (زمان تهران)</label>
+                <input id="grantExpiresAtLocal" name="expiresAtLocal" type="datetime-local" dir="ltr" required />
+            </div>
+            <button class="btn btn-primary" type="submit">ایجاد Grant</button>
+        </form>
+    }
+</section>
+
+<section class="card danger-zone">
+    <h2>وضعیت حساب</h2>
+    <p class="muted">غیرفعال‌سازی، نشست‌های فعلی کاربر را باطل می‌کند. فعال‌سازی دوباره نشست قبلی را احیا نمی‌کند.</p>
+    @if (canManageUsers)
+    {
+        <div class="row">
+            <form method="post" action="/admin/users/@Model.UserId/deactivate" data-submit-once data-confirm="حساب @Model.UserId غیرفعال می‌شود و نشست‌های آن باطل می‌شود. ادامه می‌دهید؟">
+                @Html.AntiForgeryToken()
+                <button class="btn btn-danger" type="submit">غیرفعال‌سازی حساب</button>
+            </form>
+            <form method="post" action="/admin/users/@Model.UserId/reactivate" data-submit-once>
+                @Html.AntiForgeryToken()
+                <button class="btn btn-secondary" type="submit">فعال‌سازی دوبارهٔ حساب</button>
+            </form>
+        </div>
+    }
+    else
+    {
+        <p class="muted">برای تغییر وضعیت حساب به مجوز Users.Manage نیاز دارید.</p>
+    }
+</section>

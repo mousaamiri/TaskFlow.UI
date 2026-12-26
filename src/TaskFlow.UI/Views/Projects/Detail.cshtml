@@ -1,0 +1,281 @@
+@model ProjectDetailViewModel
+@{
+    ViewData["Title"] = Model.Project.Name;
+    var projectId = Model.Project.Id;
+}
+<div class="page-header">
+    <div>
+        <h1>@Model.Project.Name</h1>
+        <p class="muted">@(string.IsNullOrWhiteSpace(Model.Project.Description) ? "بدون توضیح" : Model.Project.Description)</p>
+        <p class="muted small">شناسهٔ پروژه: <span class="mono ltr" title="@projectId">@projectId</span> — ساخته‌شده <local-time value="@Model.Project.CreatedAtUtc"></local-time></p>
+    </div>
+    <div class="row">
+        @if (Model.CanCreateTask)
+        {
+            <a class="btn btn-primary" href="/projects/@projectId/tasks/new">کار جدید</a>
+        }
+        @if (Model.CanUpdateProject)
+        {
+            <a class="btn btn-secondary" href="/projects/@projectId/edit">ویرایش پروژه</a>
+        }
+    </div>
+</div>
+
+<nav class="tabs" aria-label="بخش‌های پروژه">
+    <a class="tab @(Model.Tab == "tasks" ? "active" : string.Empty)" href="/projects/@projectId?tab=tasks" aria-current="@(Model.Tab == "tasks" ? "page" : null)">کارها</a>
+    <a class="tab @(Model.Tab == "members" ? "active" : string.Empty)" href="/projects/@projectId?tab=members" aria-current="@(Model.Tab == "members" ? "page" : null)">اعضا</a>
+</nav>
+
+@if (Model.Tab == "tasks")
+{
+    @if (!Model.CanReadTasks)
+    {
+        <div class="empty-state"><p>برای مشاهدهٔ کارهای پروژه به مجوز Tasks.Read نیاز دارید.</p></div>
+    }
+    else
+    {
+        <form method="get" action="/projects/@projectId" class="filter-bar" role="search">
+            <input type="hidden" name="tab" value="tasks" />
+            <div class="field-inline">
+                <label for="taskSearch">جست‌وجو</label>
+                <input id="taskSearch" name="taskSearch" value="@Model.TaskSearch" placeholder="عنوان یا توضیح" />
+            </div>
+            <div class="field-inline">
+                <label for="taskStatus">وضعیت</label>
+                <select id="taskStatus" name="taskStatus">
+                    <option value="">همه</option>
+                    @foreach (var item in UiText.TaskStatuses)
+                    {
+                        <option value="@item.Value" selected="@(Model.TaskStatus == item.Value)">@item.Label</option>
+                    }
+                </select>
+            </div>
+            <input type="hidden" name="tasksPageSize" value="@Model.TasksPageSize" />
+            <button class="btn btn-secondary" type="submit">اعمال فیلتر</button>
+            <a class="btn btn-ghost" href="/projects/@projectId?tab=tasks">حذف فیلتر</a>
+        </form>
+
+        @if (Model.Tasks is null || Model.Tasks.Items.Count == 0)
+        {
+            <div class="empty-state">
+                @if (!string.IsNullOrEmpty(Model.TaskSearch) || !string.IsNullOrEmpty(Model.TaskStatus))
+                {
+                    <p>کاری با این فیلتر پیدا نشد.</p>
+                }
+                else
+                {
+                    <p>هنوز کاری در این پروژه ثبت نشده است.</p>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="card table-card">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>عنوان</th>
+                            <th>وضعیت</th>
+                            <th>مسئول</th>
+                            <th>سررسید</th>
+                            <th>به‌روزرسانی</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var task in Model.Tasks.Items)
+                        {
+                            <tr>
+                                <td><a href="/projects/@projectId/tasks/@task.Id">@task.Title</a></td>
+                                <td><status-badge status="@task.Status"></status-badge></td>
+                                <td>
+                                    @if (task.AssigneeId is null)
+                                    {
+                                        <span class="muted">بدون مسئول</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="mono small" title="@task.AssigneeId">@UiText.ShortId(task.AssigneeId)</span>
+                                    }
+                                </td>
+                                <td><local-time value="@task.DueAtUtc"></local-time></td>
+                                <td><local-time value="@task.UpdatedAtUtc"></local-time></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <partial name="_Pagination" model="@(new PaginationModel
+            {
+                Offset = Model.TasksOffset,
+                PageSize = Model.TasksPageSize,
+                TotalCount = Model.Tasks.TotalCount,
+                Action = "Detail",
+                Controller = "Projects",
+                OffsetParameter = "tasksOffset",
+                Route = new Dictionary<string, string?>
+                {
+                    ["id"] = projectId.ToString(),
+                    ["tab"] = "tasks",
+                    ["taskSearch"] = Model.TaskSearch,
+                    ["taskStatus"] = Model.TaskStatus,
+                    ["tasksPageSize"] = Model.TasksPageSize.ToString(),
+                },
+            })" />
+        }
+    }
+}
+else
+{
+    @if (!Model.CanManageMembers)
+    {
+        <div class="empty-state"><p>برای مشاهده و مدیریت اعضای پروژه به مجوز Members.Manage نیاز دارید.</p></div>
+    }
+    else
+    {
+        <form method="get" action="/projects/@projectId" class="filter-bar">
+            <input type="hidden" name="tab" value="members" />
+            <div class="field-inline">
+                <label for="membersActive">وضعیت عضویت</label>
+                <select id="membersActive" name="membersActive">
+                    <option value="">همه</option>
+                    <option value="true" selected="@(Model.MembersActive == true)">فعال</option>
+                    <option value="false" selected="@(Model.MembersActive == false)">غیرفعال</option>
+                </select>
+            </div>
+            <input type="hidden" name="membersPageSize" value="@Model.MembersPageSize" />
+            <button class="btn btn-secondary" type="submit">اعمال فیلتر</button>
+            <a class="btn btn-ghost" href="/projects/@projectId?tab=members">حذف فیلتر</a>
+        </form>
+
+        <section class="card">
+            <h2>افزودن عضو</h2>
+            <form method="post" action="/projects/@projectId/members/add" class="member-add-form" data-submit-once novalidate>
+                @Html.AntiForgeryToken()
+                <div class="field">
+                    <label for="addMemberUserId">شناسهٔ کاربر</label>
+                    <div class="input-with-scan">
+                        <input id="addMemberUserId" name="userId" type="text" dir="ltr" class="mono" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" required />
+                        <button type="button" class="btn btn-secondary" data-qr-scan="addMemberUserId">اسکن شناسه</button>
+                    </div>
+                    <span class="hint">شناسهٔ کاربر را وارد کنید یا QR «نمایش QR شناسهٔ من» را اسکن کنید.</span>
+                </div>
+                <div class="field">
+                    <label for="addMemberResponsibility">مسئولیت در پروژه</label>
+                    <select id="addMemberResponsibility" name="responsibility">
+                        @foreach (var item in UiText.Responsibilities)
+                        {
+                            <option value="@item.Value">@item.Label</option>
+                        }
+                    </select>
+                </div>
+                <button class="btn btn-primary" type="submit">افزودن عضو</button>
+            </form>
+        </section>
+
+        @if (Model.Members is null || Model.Members.Items.Count == 0)
+        {
+            <div class="empty-state"><p>عضوی با این فیلتر پیدا نشد.</p></div>
+        }
+        else
+        {
+            <div class="card table-card">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>شناسهٔ کاربر</th>
+                            <th>مسئولیت</th>
+                            <th>وضعیت</th>
+                            <th>عضویت از</th>
+                            <th>عملیات</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var member in Model.Members.Items)
+                        {
+                            <tr>
+                                <td><span class="mono small" title="@member.UserId">@member.UserId</span></td>
+                                <td>
+                                    <form method="post" action="/projects/@projectId/members/@member.UserId/role" class="inline-form" data-submit-once>
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="etag" value="@member.ETag" />
+                                        <select name="responsibility" aria-label="مسئولیت">
+                                            @foreach (var item in UiText.Responsibilities)
+                                            {
+                                                <option value="@item.Value" selected="@(member.Responsibility == item.Value)">@item.Label</option>
+                                            }
+                                        </select>
+                                        <button class="btn btn-secondary btn-sm" type="submit">تغییر</button>
+                                    </form>
+                                </td>
+                                <td>
+                                    @if (member.IsActive)
+                                    {
+                                        <span class="badge badge-done">فعال</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge badge-todo">غیرفعال</span>
+                                    }
+                                </td>
+                                <td><local-time value="@member.JoinedAtUtc"></local-time></td>
+                                <td>
+                                    @if (member.IsActive)
+                                    {
+                                        <form method="post" action="/projects/@projectId/members/@member.UserId/deactivate" class="inline-form" data-submit-once data-confirm="این عضویت غیرفعال می‌شود. ادامه می‌دهید؟">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="etag" value="@member.ETag" />
+                                            <button class="btn btn-danger btn-sm" type="submit">غیرفعال‌سازی</button>
+                                        </form>
+                                    }
+                                    else
+                                    {
+                                        <form method="post" action="/projects/@projectId/members/@member.UserId/reactivate" class="inline-form" data-submit-once>
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="etag" value="@member.ETag" />
+                                            <select name="responsibility" aria-label="مسئولیت">
+                                                @foreach (var item in UiText.Responsibilities)
+                                                {
+                                                    <option value="@item.Value" selected="@(member.Responsibility == item.Value)">@item.Label</option>
+                                                }
+                                            </select>
+                                            <button class="btn btn-secondary btn-sm" type="submit">فعال‌سازی دوباره</button>
+                                        </form>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <partial name="_Pagination" model="@(new PaginationModel
+            {
+                Offset = Model.MembersOffset,
+                PageSize = Model.MembersPageSize,
+                TotalCount = Model.Members.TotalCount,
+                Action = "Detail",
+                Controller = "Projects",
+                OffsetParameter = "membersOffset",
+                Route = new Dictionary<string, string?>
+                {
+                    ["id"] = projectId.ToString(),
+                    ["tab"] = "members",
+                    ["membersActive"] = Model.MembersActive?.ToString().ToLowerInvariant(),
+                    ["membersPageSize"] = Model.MembersPageSize.ToString(),
+                },
+            })" />
+        }
+    }
+}
+
+@if (Model.CanDeleteProject)
+{
+    <section class="card danger-zone">
+        <h2>حذف پروژه</h2>
+        <p class="muted">حذف پروژه برگشت‌پذیر نیست. نام هدف: «@Model.Project.Name».</p>
+        <form method="post" action="/projects/@projectId/delete" data-submit-once data-confirm="پروژهٔ «@Model.Project.Name» حذف می‌شود. این عملیات برگشت‌پذیر نیست. ادامه می‌دهید؟">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="etag" value="@Model.ETag" />
+            <button class="btn btn-danger" type="submit">حذف پروژه</button>
+        </form>
+    </section>
+}

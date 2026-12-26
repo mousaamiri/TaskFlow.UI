@@ -1,0 +1,76 @@
+@model ProjectsIndexViewModel
+@{
+    ViewData["Title"] = "پروژه‌ها";
+}
+<div class="page-header">
+    <div>
+        <h1>پروژه‌ها</h1>
+        <p class="muted">پروژه‌هایی که به آن‌ها دسترسی دارید</p>
+    </div>
+    @if (UserContext.Has(PermissionCodes.ProjectsCreate))
+    {
+        <a class="btn btn-primary" href="/projects/new">پروژه جدید</a>
+    }
+</div>
+
+<form method="get" action="/projects" class="filter-bar" role="search">
+    <div class="field-inline">
+        <label for="search">جست‌وجو</label>
+        <input id="search" name="search" value="@Model.Search" placeholder="نام پروژه" />
+    </div>
+    <input type="hidden" name="pageSize" value="@Model.Page.PageSize" />
+    <button class="btn btn-secondary" type="submit">جست‌وجو</button>
+    <a class="btn btn-ghost" href="/projects">حذف فیلتر</a>
+</form>
+
+@if (Model.Page.Items.Count == 0)
+{
+    <div class="empty-state">
+        @if (!string.IsNullOrEmpty(Model.Search))
+        {
+            <p>پروژه‌ای با این عبارت پیدا نشد.</p>
+            <a class="btn btn-secondary" href="/projects">حذف فیلتر</a>
+        }
+        else
+        {
+            <p>هنوز پروژه‌ای در دسترس شما نیست.</p>
+        }
+    </div>
+}
+else
+{
+    <div class="card table-card">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>نام</th>
+                    <th>توضیح</th>
+                    <th>ساخته‌شده</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var project in Model.Page.Items)
+                {
+                    <tr>
+                        <td><a href="/projects/@project.Id">@project.Name</a></td>
+                        <td class="muted">@(string.IsNullOrWhiteSpace(project.Description) ? "—" : project.Description)</td>
+                        <td><local-time value="@project.CreatedAtUtc"></local-time></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <partial name="_Pagination" model="@(new PaginationModel
+    {
+        Offset = Model.Page.Offset,
+        PageSize = Model.Page.PageSize,
+        TotalCount = Model.Page.TotalCount,
+        Action = "Index",
+        Controller = "Projects",
+        Route = new Dictionary<string, string?>
+        {
+            ["search"] = Model.Search,
+            ["pageSize"] = Model.Page.PageSize.ToString(),
+        },
+    })" />
+}

@@ -1,0 +1,53 @@
+@model TaskFormViewModel
+@{
+    ViewData["Title"] = "ویرایش کار";
+}
+<div class="page-header">
+    <div>
+        <p class="muted small"><a href="/projects/@Model.ProjectId">پروژه</a> / ویرایش کار</p>
+        <h1>ویرایش کار</h1>
+    </div>
+</div>
+
+@if (ViewData["LatestETag"] is string latestEtag)
+{
+    <div class="alert alert-warning conflict-panel" role="alert">
+        <p>
+            نسخهٔ فعلی سرور: <strong>@ViewData["LatestTitle"]</strong>
+            — @(ViewData["LatestDescription"] as string ?? "—")
+        </p>
+        <p>تا زمانی که تأیید نکنید، تغییر شما روی نسخهٔ تازه اعمال نمی‌شود.</p>
+        <form method="post" action="/projects/@Model.ProjectId/tasks/@Model.TaskId/edit" data-submit-once>
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="Title" value="@Model.Title" />
+            <input type="hidden" name="Description" value="@Model.Description" />
+            <input type="hidden" name="DueAtLocal" value="@Model.DueAtLocal" />
+            <input type="hidden" name="ETag" value="@latestEtag" />
+            <button type="submit" class="btn btn-danger">اعمال ورودی من روی نسخهٔ تازه</button>
+        </form>
+    </div>
+}
+
+<form method="post" action="/projects/@Model.ProjectId/tasks/@Model.TaskId/edit" class="card form-card" data-submit-once novalidate>
+    @Html.AntiForgeryToken()
+    <div asp-validation-summary="ModelOnly" class="validation-summary" role="alert"></div>
+    <input type="hidden" asp-for="ETag" />
+    <div class="field">
+        <label asp-for="Title">عنوان</label>
+        <input asp-for="Title" type="text" maxlength="200" required />
+        <span asp-validation-for="Title" class="field-error"></span>
+    </div>
+    <div class="field">
+        <label asp-for="Description">توضیح (اختیاری)</label>
+        <textarea asp-for="Description" rows="4" maxlength="4000"></textarea>
+    </div>
+    <div class="field">
+        <label asp-for="DueAtLocal">سررسید (زمان تهران، اختیاری)</label>
+        <input asp-for="DueAtLocal" type="datetime-local" dir="ltr" />
+        <span asp-validation-for="DueAtLocal" class="field-error"></span>
+    </div>
+    <div class="row">
+        <button type="submit" class="btn btn-primary">ذخیرهٔ تغییرات</button>
+        <a class="btn btn-ghost" href="/projects/@Model.ProjectId/tasks/@Model.TaskId">انصراف</a>
+    </div>
+</form>

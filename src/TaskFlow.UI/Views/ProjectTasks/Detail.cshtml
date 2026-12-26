@@ -1,0 +1,122 @@
+@model TaskDetailViewModel
+@{
+    var task = Model.Task;
+    var projectId = task.ProjectId;
+    var taskId = task.Id;
+    ViewData["Title"] = task.Title;
+}
+<div class="page-header">
+    <div>
+        <p class="muted small"><a href="/projects/@projectId">@(Model.ProjectName ?? "پروژه")</a> / کار</p>
+        <h1>@task.Title</h1>
+        <p><status-badge status="@task.Status"></status-badge></p>
+    </div>
+    <div class="row">
+        @if (Model.CanUpdate && task.Status != "Done")
+        {
+            <a class="btn btn-secondary" href="/projects/@projectId/tasks/@taskId/edit">ویرایش</a>
+        }
+        @if (Model.CanUpdate && task.Status == "Todo")
+        {
+            <form method="post" action="/projects/@projectId/tasks/@taskId/status" data-submit-once>
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="status" value="InProgress" />
+                <input type="hidden" name="etag" value="@Model.ETag" />
+                <button class="btn btn-primary" type="submit">شروع کار</button>
+            </form>
+        }
+        @if (Model.CanUpdate && task.Status == "InProgress")
+        {
+            <form method="post" action="/projects/@projectId/tasks/@taskId/status" data-submit-once>
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="status" value="Done" />
+                <input type="hidden" name="etag" value="@Model.ETag" />
+                <button class="btn btn-primary" type="submit">تکمیل</button>
+            </form>
+        }
+    </div>
+</div>
+
+<div class="grid-2">
+    <section class="card">
+        <h2>جزئیات</h2>
+        <dl class="kv">
+            <dt>توضیح</dt>
+            <dd>@(string.IsNullOrWhiteSpace(task.Description) ? "—" : task.Description)</dd>
+            <dt>مسئول</dt>
+            <dd>
+                @if (task.AssigneeId is null)
+                {
+                    <span class="muted">بدون مسئول</span>
+                }
+                else
+                {
+                    <code class="ltr mono">@task.AssigneeId</code>
+                }
+            </dd>
+            <dt>ایجادکننده</dt>
+            <dd><code class="ltr mono">@task.CreatedBy</code></dd>
+            <dt>سررسید</dt>
+            <dd><local-time value="@task.DueAtUtc"></local-time></dd>
+            <dt>ایجاد</dt>
+            <dd><local-time value="@task.CreatedAtUtc"></local-time></dd>
+            <dt>آخرین به‌روزرسانی</dt>
+            <dd><local-time value="@task.UpdatedAtUtc"></local-time></dd>
+            @if (task.ReopenedAtUtc is not null)
+            {
+                <dt>بازگشایی</dt>
+                <dd><local-time value="@task.ReopenedAtUtc"></local-time> — دلیل: @task.LastReopenReason</dd>
+            }
+        </dl>
+    </section>
+
+    <section class="card">
+        <h2>تخصیص مسئول</h2>
+        @if (!Model.CanAssign)
+        {
+            <p class="muted">برای تخصیص کار به مجوز Tasks.Assign نیاز دارید.</p>
+        }
+        else if (task.Status == "Done")
+        {
+            <p class="muted">کار انجام‌شده قابل تخصیص نیست؛ ابتدا آن را بازگشایی کنید.</p>
+        }
+        else
+        {
+            <form method="post" action="/projects/@projectId/tasks/@taskId/assign" class="stack" data-submit-once novalidate>
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="etag" value="@Model.ETag" />
+                <label for="assigneeId">شناسهٔ مسئول</label>
+                <div class="input-with-scan">
+                    <input id="assigneeId" name="assigneeId" value="@Model.AssigneeId" type="text" dir="ltr" class="mono" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" />
+                    <button type="button" class="btn btn-secondary" data-qr-scan="assigneeId">اسکن شناسه</button>
+                </div>
+                <button class="btn btn-primary" type="submit">تعیین مسئول</button>
+            </form>
+            @if (task.AssigneeId is not null)
+            {
+                <form method="post" action="/projects/@projectId/tasks/@taskId/assign" class="inline-form" data-submit-once data-confirm="مسئول کار برداشته می‌شود. ادامه می‌دهید؟">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="etag" value="@Model.ETag" />
+                    <input type="hidden" name="assigneeId" value="" />
+                    <button class="btn btn-secondary" type="submit">برداشتن مسئول</button>
+                </form>
+            }
+        }
+    </section>
+</div>
+
+@if (Model.CanUpdate && task.Status == "Done")
+{
+    <section class="card">
+        <h2>بازگشایی کار</h2>
+        <p class="muted">کار به وضعیت «برای انجام» برمی‌گردد. دلیل بازگشایی الزامی است.</p>
+        <form method="post" action="/projects/@projectId/tasks/@taskId/reopen" class="stack" data-submit-once novalidate>
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="ModelOnly" class="validation-summary" role="alert"></div>
+            <input type="hidden" name="etag" value="@Model.ETag" />
+            <label for="reopenReason">دلیل بازگشایی</label>
+            <textarea id="reopenReason" name="reason" rows="3" maxlength="500" required>@Model.ReopenReason</textarea>
+            <button class="btn btn-primary" type="submit">بازگشایی</button>
+        </form>
+    </section>
+}

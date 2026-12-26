@@ -1,0 +1,61 @@
+@model AdminIndexViewModel
+@{
+    ViewData["Title"] = "مدیریت";
+}
+<div class="page-header">
+    <div>
+        <h1>مدیریت</h1>
+        <p class="muted">نقش‌ها، مجوزها و مدیریت دسترسی کاربران</p>
+    </div>
+    <a class="btn btn-primary" href="/admin/users">باز کردن کاربر با شناسه</a>
+</div>
+
+<div class="grid-2">
+    <section class="card">
+        <h2>نقش‌ها</h2>
+        @if (Model.Roles.Count == 0)
+        {
+            <p class="muted">نقشی برای نمایش نیست یا مجوز Rbac.Read را ندارید.</p>
+        }
+        else
+        {
+            <table class="table">
+                <thead><tr><th>نام</th><th>نوع</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var role in Model.Roles)
+                    {
+                        <tr>
+                            <td>@UiText.Role(role.Name) <span class="muted small ltr">@role.Name</span></td>
+                            <td>@(role.IsPrivileged ? "ویژه" : "عادی")</td>
+                            <td><a class="btn btn-ghost btn-sm" href="/admin/roles/@role.Id">مجوزها</a></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </section>
+
+    <section class="card">
+        <h2>کاتالوگ مجوزها</h2>
+        @if (Model.Permissions.Count == 0)
+        {
+            <p class="muted">مجوزی برای نمایش نیست یا مجوز Rbac.Read را ندارید.</p>
+        }
+        else
+        {
+            <table class="table">
+                <thead><tr><th>کد</th><th>توضیح</th><th>نوع</th></tr></thead>
+                <tbody>
+                    @foreach (var permission in Model.Permissions)
+                    {
+                        <tr>
+                            <td><span class="mono small">@permission.Code</span></td>
+                            <td>@PermissionCodes.Label(permission.Code)</td>
+                            <td>@(permission.IsAdministrative ? "مدیریتی" : "کسب‌وکار")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </section>
+</div>

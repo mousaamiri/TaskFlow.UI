@@ -1,0 +1,28 @@
+@model TwoFactorViewModel
+@{
+    Layout = "_LoginLayout";
+    ViewData["Title"] = "تأیید دومرحله‌ای";
+}
+<div class="auth-card">
+    <h1>تأیید دومرحله‌ای</h1>
+    <p class="muted">
+        کد ۶ رقمی برنامهٔ Authenticator یا یکی از کدهای بازیابی خود را وارد کنید.
+        @if (Model.ExpiresAtUtc is not null)
+        {
+            <span>مهلت این مرحله تا <local-time value="Model.ExpiresAtUtc"></local-time> است.</span>
+        }
+    </p>
+    <form method="post" asp-controller="Account" asp-action="TwoFactor" data-submit-once novalidate>
+        @Html.AntiForgeryToken()
+        <div asp-validation-summary="ModelOnly" class="validation-summary" role="alert"></div>
+        <div class="field">
+            <label asp-for="Code">کد تأیید</label>
+            <input asp-for="Code" type="text" inputmode="text" dir="ltr" autocomplete="one-time-code" autofocus required />
+            <span asp-validation-for="Code" class="field-error"></span>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">تأیید و ورود</button>
+    </form>
+    <div class="auth-links">
+        <a asp-controller="Account" asp-action="Login">شروع دوبارهٔ ورود</a>
+    </div>
+</div>
