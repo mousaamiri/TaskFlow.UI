@@ -1,0 +1,28 @@
+@model PaginationModel
+@{
+    var pageNumber = Pagination.PageNumber(Model.Offset, Model.PageSize);
+    var totalPages = Pagination.TotalPages(Model.TotalCount, Model.PageSize);
+    RouteValueDictionary Link(int offset)
+    {
+        var values = new RouteValueDictionary();
+        foreach (var pair in Model.Route)
+        {
+            values[pair.Key] = pair.Value;
+        }
+        values[Model.OffsetParameter] = offset.ToString();
+        return values;
+    }
+}
+<nav class="pagination" aria-label="صفحه‌بندی">
+    <span class="muted">صفحهٔ @pageNumber از @totalPages — @Model.TotalCount مورد</span>
+    <div class="pagination-links">
+        @if (Pagination.HasPrevious(Model.Offset))
+        {
+            <a class="btn btn-ghost" href="@Url.Action(Model.Action, Model.Controller, Link(Math.Max(0, Model.Offset - Model.PageSize)))">قبلی</a>
+        }
+        @if (Pagination.HasNext(Model.Offset, Model.PageSize, Model.TotalCount))
+        {
+            <a class="btn btn-ghost" href="@Url.Action(Model.Action, Model.Controller, Link(Model.Offset + Model.PageSize))">بعدی</a>
+        }
+    </div>
+</nav>

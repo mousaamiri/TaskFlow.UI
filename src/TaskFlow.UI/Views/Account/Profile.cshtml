@@ -1,0 +1,111 @@
+@model AccountViewModel
+@{
+    ViewData["Title"] = "حساب و امنیت";
+}
+<div class="page-header">
+    <div>
+        <h1>حساب و امنیت</h1>
+        <p class="muted">اطلاعات حساب، مجوزهای مؤثر و تنظیمات ورود دومرحله‌ای</p>
+    </div>
+</div>
+
+<div class="grid-2">
+    <section class="card">
+        <h2>پروفایل</h2>
+        <dl class="kv">
+            <dt>نام نمایشی</dt>
+            <dd>@(Model.Me?.UserName ?? "—")</dd>
+            <dt>شناسهٔ کاربر</dt>
+            <dd>
+                <code id="userIdValue" class="ltr mono">@Model.Me?.UserId</code>
+                <button type="button" class="btn btn-ghost btn-sm" data-copy-target="#userIdValue">کپی</button>
+            </dd>
+            <dt>نقش‌ها</dt>
+            <dd>
+                @if (Model.Me?.Roles is { Count: > 0 })
+                {
+                    @foreach (var role in Model.Me.Roles)
+                    {
+                        <span class="chip">@UiText.Role(role)</span>
+                    }
+                }
+                else
+                {
+                    <span class="muted">بدون نقش</span>
+                }
+            </dd>
+        </dl>
+        <button type="button" class="btn btn-secondary" data-dialog-open="qrDialog">نمایش QR شناسهٔ من</button>
+        <dialog id="qrDialog" class="dialog" aria-labelledby="qrDialogTitle">
+            <h2 id="qrDialogTitle">QR شناسهٔ من</h2>
+            <img src="@Model.QrDataUri" alt="QR شناسهٔ کاربر" width="220" height="220" class="qr-image" />
+            <p class="ltr mono small">@Model.QrPayload</p>
+            <p class="muted small">این QR فقط شناسهٔ شما را دارد و برای افزودن شما به پروژه یا تخصیص کار استفاده می‌شود.</p>
+            <form method="dialog"><button class="btn btn-primary">بستن</button></form>
+        </dialog>
+    </section>
+
+    <section class="card">
+        <h2>مجوزهای مؤثر</h2>
+        @if (Model.Permissions.Count == 0)
+        {
+            <p class="muted">هیچ مجوز مؤثری برای این حساب فعال نیست.</p>
+        }
+        else
+        {
+            <ul class="plain-list">
+                @foreach (var permission in Model.Permissions)
+                {
+                    <li><span class="chip">@permission</span> <span class="muted">@PermissionCodes.Label(permission)</span></li>
+                }
+            </ul>
+        }
+    </section>
+</div>
+
+<section class="card">
+    <h2>ورود دومرحله‌ای (Authenticator)</h2>
+    <p class="muted">
+        API وضعیت فعال‌بودن ورود دومرحله‌ای را اعلام نمی‌کند؛ برای فعال‌سازی، بازتولید کد بازیابی یا خاموش‌کردن از فرم‌های زیر استفاده کنید.
+        عملیات خاموش‌کردن برای حساب‌های دارای ورود دومرحله‌ای اجباری مجاز نیست.
+    </p>
+    <div class="grid-3">
+        <form method="post" action="/account/security/setup" class="stack" data-submit-once>
+            @Html.AntiForgeryToken()
+            <h3>فعال‌سازی</h3>
+            <label for="setupPassword">رمز عبور فعلی</label>
+            <input id="setupPassword" name="password" type="password" dir="ltr" autocomplete="current-password" required />
+            <button class="btn btn-primary" type="submit">شروع ثبت Authenticator</button>
+        </form>
+        <form method="post" action="/account/security/recovery-codes/regenerate" class="stack" data-submit-once>
+            @Html.AntiForgeryToken()
+            <h3>بازتولید کدهای بازیابی</h3>
+            <label for="regenPassword">رمز عبور فعلی</label>
+            <input id="regenPassword" name="password" type="password" dir="ltr" autocomplete="current-password" required />
+            <button class="btn btn-secondary" type="submit">بازتولید کدها</button>
+        </form>
+        <form method="post" action="/account/security/disable" class="stack" data-submit-once>
+            @Html.AntiForgeryToken()
+            <h3>خاموش‌کردن</h3>
+            <label for="disablePassword">رمز عبور فعلی</label>
+            <input id="disablePassword" name="password" type="password" dir="ltr" autocomplete="current-password" required />
+            <label for="disableCode">کد Authenticator</label>
+            <input id="disableCode" name="code" type="text" inputmode="numeric" dir="ltr" autocomplete="one-time-code" required />
+            <button class="btn btn-danger" type="submit">خاموش‌کردن ورود دومرحله‌ای</button>
+        </form>
+    </div>
+</section>
+
+<section class="card">
+    <h2>نشست‌ها</h2>
+    <div class="row">
+        <form method="post" action="/account/logout" data-submit-once>
+            @Html.AntiForgeryToken()
+            <button class="btn btn-secondary" type="submit">خروج از این نشست</button>
+        </form>
+        <form method="post" action="/account/logout-all" data-submit-once data-confirm="از همهٔ نشست‌های این حساب خارج می‌شوید. ادامه می‌دهید؟">
+            @Html.AntiForgeryToken()
+            <button class="btn btn-danger" type="submit">خروج از همهٔ نشست‌ها</button>
+        </form>
+    </div>
+</section>

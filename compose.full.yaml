@@ -1,0 +1,102 @@
+# حالت «محیط محلی کامل»: SQL Server + Mailpit + TaskFlow API (از Dockerfile مخزن بک‌اند) + UI.
+# پیشنهاد: این فایل را با scripts/start-local.ps1 یا scripts/start-local.sh اجرا کنید تا
+# رازها و گواهی‌های محلی در اولین اجرا تولید شوند.
+name: taskflow-full
+
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Developer
+      MSSQL_SA_PASSWORD: ${SQL_SA_PASSWORD:?run scripts/start-local to generate .env}
+    volumes:
+      - sql-data:/var/opt/mssql
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$$MSSQL_SA_PASSWORD" -C -Q "SELECT 1" || exit 1
+      interval: 10s
+      timeout: 5s
+      retries: 30
+    networks: [taskflow]
+
+  mailpit:
+    image: axllent/mailpit:latest
+    command:
+      - --smtp
+      - 0.0.0.0:587
+      - --listen
+      - 0.0.0.0:8025
+      - --smtp-tls-cert
+      - /certs/mailpit.crt
+      - --smtp-tls-key
+      - /certs/mailpit.key
+    volumes:
+      - ./.secrets/certs:/certs:ro
+    ports:
+      - "127.0.0.1:8025:8025"
+    networks: [taskflow]
+
+  api:
+    build:
+      context: .deps/TaskFlow
+      dockerfile: Dockerfile
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: https://+:8443;http://+:8080
+      ASPNETCORE_Kestrel__Certificates__Default__Path: /certs/api.pfx
+      ASPNETCORE_Kestrel__Certificates__Default__Password: ${API_CERT_PASSWORD}
+      SSL_CERT_FILE: /certs/ca.crt
+      ConnectionStrings__TaskFlow: Server=sqlserver,1433;Database=TaskFlow;User Id=sa;Password=${SQL_SA_PASSWORD};TrustServerCertificate=True
+      Database__MigrateOnStartup: "true"
+      DataProtection__KeysPath: /keys
+      Jwt__ActiveKeyId: ${JWT_ACTIVE_KEY_ID}
+      Jwt__SigningKeys__0__Kid: ${JWT_ACTIVE_KEY_ID}
+      Jwt__SigningKeys__0__Algorithm: RS256
+      Jwt__SigningKeys__0__PrivateKeyPem: ${JWT_PRIVATE_KEY_PEM}
+      Jwt__SigningKeys__0__PublicKeyPem: ${JWT_PUBLIC_KEY_PEM}
+      Jwt__SigningKeys__0__IsActive: "true"
+      Smtp__Host: mailpit
+      Smtp__Port: "587"
+      Smtp__Username: dev
+      Smtp__Password: dev
+      Smtp__From: no-reply@taskflow.local
+    volumes:
+      - ./.secrets/certs:/certs:ro
+      - api-keys:/keys
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    networks: [taskflow]
+
+  ui:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: https://+:8443;http://+:8080
+      ASPNETCORE_Kestrel__Certificates__Default__Path: /certs/ui.pfx
+      ASPNETCORE_Kestrel__Certificates__Default__Password: ${UI_CERT_PASSWORD}
+      SSL_CERT_FILE: /certs/ca.crt
+      TaskFlowApi__BaseUrl: https://api:8443
+      TaskFlowApi__TimeZoneId: ${TASKFLOW_TIMEZONE:-Asia/Tehran}
+      DataProtection__KeysPath: /keys
+    volumes:
+      - ./.secrets/certs:/certs:ro
+      - ui-keys:/keys
+    ports:
+      - "127.0.0.1:8443:8443"
+    depends_on: [api]
+    networks: [taskflow]
+
+networks:
+  taskflow:
+
+volumes:
+  sql-data:
+  api-keys:
+  ui-keys:

@@ -1,0 +1,22 @@
+@model RecoveryCodesViewModel
+@{
+    ViewData["Title"] = "کدهای بازیابی";
+}
+<section class="card narrow-card">
+    <h1>کدهای بازیابی یک‌بارمصرف</h1>
+    <div class="alert alert-warning" role="alert">
+        این کدها فقط همین یک‌بار نمایش داده می‌شوند. آن‌ها را در جای امن نگه دارید؛ هر کد فقط یک‌بار قابل استفاده است.
+        این صفحه در حافظهٔ مرورگر ذخیره نمی‌شود.
+    </div>
+    <ul class="recovery-codes" id="recoveryCodes">
+        @foreach (var code in Model.Codes)
+        {
+            <li class="mono ltr">@code</li>
+        }
+    </ul>
+    <div class="row">
+        <button type="button" class="btn btn-secondary" data-copy-target="#recoveryCodes">کپی همهٔ کدها</button>
+        <button type="button" class="btn btn-secondary" data-download-target="#recoveryCodes" data-download-name="taskflow-recovery-codes.txt">دانلود متنی</button>
+        <a class="btn btn-primary" href="/account">رفتن به حساب</a>
+    </div>
+</section>

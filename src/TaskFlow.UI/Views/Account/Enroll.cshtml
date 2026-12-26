@@ -1,0 +1,28 @@
+@model EnrollViewModel
+@{
+    Layout = "_LoginLayout";
+    ViewData["Title"] = "ثبت اجباری ورود دومرحله‌ای";
+}
+<div class="auth-card">
+    <h1>ثبت اجباری ورود دومرحله‌ای</h1>
+    <p class="muted">
+        برای این حساب، پیش از ورود باید یک برنامهٔ Authenticator ثبت شود.
+        @if (Model.ExpiresAtUtc is not null)
+        {
+            <span>مهلت این مرحله تا <local-time value="Model.ExpiresAtUtc"></local-time> است.</span>
+        }
+    </p>
+    <form method="post" asp-controller="Account" asp-action="EnrollBegin" data-submit-once novalidate>
+        @Html.AntiForgeryToken()
+        <div asp-validation-summary="ModelOnly" class="validation-summary" role="alert"></div>
+        <div class="field">
+            <label asp-for="RecoveryAuthorization">کد مجوز بازیابی (در صورت نیاز)</label>
+            <input asp-for="RecoveryAuthorization" type="text" dir="ltr" autocomplete="off" />
+            <span class="hint">فقط اگر مدیر کد مجوز بازیابی اضطراری به شما داده است آن را وارد کنید.</span>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">شروع ثبت Authenticator</button>
+    </form>
+    <div class="auth-links">
+        <a asp-controller="Account" asp-action="Login">بازگشت به ورود</a>
+    </div>
+</div>

@@ -1,0 +1,47 @@
+@model ProjectFormViewModel
+@{
+    ViewData["Title"] = "ویرایش پروژه";
+}
+<div class="page-header">
+    <div>
+        <h1>ویرایش پروژه</h1>
+        <p class="muted">نام و توضیح پروژه را ویرایش کنید</p>
+    </div>
+</div>
+
+@if (ViewData["LatestETag"] is string latestEtag)
+{
+    <div class="alert alert-warning conflict-panel" role="alert">
+        <p>
+            نسخهٔ فعلی سرور: <strong>@ViewData["LatestName"]</strong>
+            — @(ViewData["LatestDescription"] as string ?? "—")
+        </p>
+        <p>تا زمانی که تأیید نکنید، تغییر شما روی نسخهٔ تازه اعمال نمی‌شود.</p>
+        <form method="post" action="/projects/@Model.Id/edit" data-submit-once>
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="Name" value="@Model.Name" />
+            <input type="hidden" name="Description" value="@Model.Description" />
+            <input type="hidden" name="ETag" value="@latestEtag" />
+            <button type="submit" class="btn btn-danger">اعمال ورودی من روی نسخهٔ تازه</button>
+        </form>
+    </div>
+}
+
+<form method="post" action="/projects/@Model.Id/edit" class="card form-card" data-submit-once novalidate>
+    @Html.AntiForgeryToken()
+    <div asp-validation-summary="ModelOnly" class="validation-summary" role="alert"></div>
+    <input type="hidden" asp-for="ETag" />
+    <div class="field">
+        <label asp-for="Name">نام پروژه</label>
+        <input asp-for="Name" type="text" maxlength="150" required />
+        <span asp-validation-for="Name" class="field-error"></span>
+    </div>
+    <div class="field">
+        <label asp-for="Description">توضیح (اختیاری)</label>
+        <textarea asp-for="Description" rows="4" maxlength="2000"></textarea>
+    </div>
+    <div class="row">
+        <button type="submit" class="btn btn-primary">ذخیرهٔ تغییرات</button>
+        <a class="btn btn-ghost" href="/projects/@Model.Id">انصراف</a>
+    </div>
+</form>
